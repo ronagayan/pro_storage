@@ -197,6 +197,35 @@ check('journal filter by type', $s === 200 && count(array_unique(array_column($j
 [$s, $r] = call('GET', '/search?q=' . urlencode('yellow matte'));
 check('search finds PLA MATTE YELLOW on a pallet', $s === 200 && count($r['items']) === 1 && count($r['items'][0]['pallets']) >= 1, $r);
 
+echo "matching (PDF intake)\n";
+$m = fn(array $rows) => call('POST', '/match', ['brand_id' => 1, 'rows' => $rows])[1]['items'] ?? [];
+$r = $m([['material' => 'pla plus', 'color' => 'smurf  blue']]);
+check('identical text matches automatically (exact)', ($r[0]['via'] ?? null) === 'exact' && $r[0]['auto']['color'] === 'SMURF BLUE', $r);
+$r = $m([['material' => 'PLA PLUS', 'color' => 'SMARF BLUE'], ['material' => 'PLA+', 'color' => 'Smurf-Blue'], ['material' => 'PC', 'color' => 'BLACK']]);
+$top = $r[0]['suggestions'][0] ?? null;
+check('typo SMARF is suggested, not auto-matched', $r[0]['auto'] === null && $top && $top['kind'] === 'product' && $top['product']['color'] === 'SMURF BLUE' && $top['score'] > 0.8, $r[0]);
+check('"PLA+ Smurf-Blue" normalizes to the same product', ($r[1]['via'] ?? null) === 'exact', $r[1]);
+check('PC BLACK does not auto-match ABS BLACK', $r[2]['auto'] === null, $r[2]);
+$smurfId = $top['product']['id'] ?? 0;
+[$s, $r] = call('POST', '/shipments', ['source' => 'pdf', 'brand_id' => 1, 'arrival_date' => '2026-11-09', 'pallets' => [[
+    'doc_number' => '11', 'lines' => [
+        ['material' => 'PLA PLUS', 'color' => 'SMARF BLUE', 'cartons' => 2, 'spools_per_carton' => 8, 'product_id' => $smurfId, 'alias_text' => 'PLA PLUS SMARF BLUE'],
+        ['material' => 'PLA PLUS', 'color' => 'SMURF BLUE', 'cartons' => 3, 'spools_per_carton' => 8, 'alias_text' => 'PLA PLUS SMURF BLUE'],
+        ['material' => 'PA CARBON CORE', 'color' => 'BLACK', 'cartons' => 1, 'spools_per_carton' => 4, 'not_on_site' => true, 'alias_text' => 'PA CARBON CORE BLACK'],
+    ],
+]]]);
+check('PDF-source shipment saved', $s === 200, $r);
+[, $pp] = call('GET', '/pallets/' . ($r['pallet_ids'][0] ?? 0));
+check('two rows of the same product merge into one line (5 cartons)', count($pp['lines']) === 2 && max(array_column($pp['lines'], 'cartons')) === 5, $pp['lines'] ?? null);
+$r = $m([['material' => 'PLA PLUS', 'color' => 'SMARF BLUE'], ['material' => 'PLA PLUS', 'color' => 'SMARF BLUE', 'weight_g' => 5000]]);
+check('manual pick remembered as alias', ($r[0]['via'] ?? null) === 'alias' && $r[0]['auto']['id'] === $smurfId, $r[0]);
+check('alias is not applied to a different weight', $r[1]['auto'] === null && count($r[1]['suggestions']) > 0, $r[1]);
+[, $r] = call('GET', '/products?q=' . urlencode('carbon core'));
+check('"not on site" product flagged', count($r['items']) === 1 && $r['items'][0]['not_on_site'] === true, $r);
+[$s] = call('POST', '/shipments', ['source' => 'pdf', 'brand_id' => 2, 'arrival_date' => '2026-11-09', 'pallets' => [['doc_number' => '1', 'lines' => [
+    ['material' => 'X', 'color' => 'Y', 'cartons' => 1, 'spools_per_carton' => 1, 'product_id' => $smurfId]]]]]);
+check('product of another brand rejected (422)', $s === 422);
+
 echo "devices\n";
 [$s, $r] = call('GET', '/devices');
 $me = array_values(array_filter($r['items'], fn($d) => $d['current']))[0]['id'];

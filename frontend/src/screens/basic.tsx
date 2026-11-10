@@ -97,6 +97,7 @@ export function HomeScreen({ state }: { state: AppState }) {
         <div class="pallet-list">{active.map((p) => <PalletCard key={p.id} p={p} />)}</div>
       </section>
 
+      <Link href="/shipment/pdf" class="btn btn-primary btn-block">+ קליטת משלוח מ-PDF</Link>
       <Link href="/shipment/new" class="btn btn-block">+ קליטת משלוח ידנית</Link>
     </Page>
   );
@@ -160,6 +161,7 @@ export function TagScreen({ n, state }: { n: number; state: AppState }) {
       {waiting.length === 0 ? (
         <>
           <p class="empty">אין משטחים שממתינים לתגית.</p>
+          <Link href="/shipment/pdf" class="btn btn-primary btn-block">+ קליטת משלוח מ-PDF</Link>
           <Link href="/shipment/new" class="btn btn-block">+ קליטת משלוח ידנית</Link>
         </>
       ) : (

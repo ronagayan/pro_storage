@@ -7,6 +7,7 @@ import { HomeScreen, JournalScreen, LoginScreen, SearchScreen, SettingsScreen, T
 import { MapScreen } from './screens/MapScreen';
 import { PalletScreen } from './screens/PalletScreen';
 import { ShipmentScreen } from './screens/ShipmentScreen';
+import { IntakeScreen } from './screens/IntakeScreen';
 
 function Nav({ path }: { path: string }) {
   const items: [string, string, string][] = [
@@ -60,6 +61,7 @@ function App() {
   else if ((m = path.match(/^\/pallet\/(\d+)$/))) screen = <PalletScreen key={m[1]} id={Number(m[1])} state={state} place={params.get('place') === '1'} />;
   else if (path === '/map') screen = <MapScreen state={state} />;
   else if (path === '/shipment/new') screen = <ShipmentScreen state={state} />;
+  else if (path === '/shipment/pdf') screen = <IntakeScreen state={state} />;
   else if (path === '/journal') screen = <JournalScreen params={params} />;
   else if (path === '/search') screen = <SearchScreen query={params.get('q') ?? ''} />;
   else if (path === '/settings') screen = <SettingsScreen state={state} />;

@@ -19,8 +19,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.endsWith('.php')) return;
 
-  // Hashed build assets never change: cache first.
-  if (url.pathname.startsWith('/assets/')) {
+  // Hashed build assets and the OCR runtime never change: cache first.
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/vendor/')) {
     e.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }

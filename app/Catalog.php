@@ -34,7 +34,7 @@ final class Catalog
     /** Alias normalization: lowercase, trim, collapse spaces, strip punctuation. */
     public static function normalize(string $text): string
     {
-        $t = mb_strtolower($text);
+        $t = str_replace('+', ' plus ', mb_strtolower($text)); // "PLA+" == "PLA PLUS"
         $t = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $t) ?? '';
         return trim(preg_replace('/\s+/u', ' ', $t) ?? '');
     }

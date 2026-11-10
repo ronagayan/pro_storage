@@ -131,7 +131,17 @@ final class Api
             return ['ok' => true];
         }
         if ($path === '/shipments') {
-            return Shipments::createManual($in);
+            return Shipments::create($in);
+        }
+        if ($is('/shipments/(\d+)/pdf')) {
+            return Shipments::attachPdf((int)$m[1]);
+        }
+        if ($path === '/match') {
+            $rows = $in['rows'] ?? null;
+            if (!is_array($rows)) {
+                throw new ApiError(422, 'invalid_input', 'חסרות שורות.');
+            }
+            return ['items' => Matching::match(Http::int($in, 'brand_id', 1), array_values($rows))];
         }
         if ($is('/tags/(\d+)/assign')) {
             $mid = Pallets::assignTag((int)$m[1], Http::int($in, 'pallet_id', 1));

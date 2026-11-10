@@ -94,6 +94,18 @@ export async function api<T = unknown>(path: string, body?: unknown): Promise<T>
   return data as T;
 }
 
+/** multipart upload (the browser sets the Content-Type boundary itself) */
+export async function upload<T = unknown>(path: string, form: FormData): Promise<T> {
+  const res = await fetch('/api' + path, {
+    method: 'POST', credentials: 'same-origin', body: form,
+    headers: { 'X-Requested-With': 'stock-app', 'X-CSRF-Token': csrf },
+  });
+  let data: Record<string, unknown> = {};
+  try { data = await res.json(); } catch { /* non-JSON error page */ }
+  if (!res.ok) throw new ApiError(res.status, String(data.error ?? 'error'), String(data.message ?? 'שגיאה. נסו שוב.'), data);
+  return data as T;
+}
+
 interface Me { paired: boolean; device?: { id: number; name: string }; csrf?: string }
 
 function applyMe(me: Me) {

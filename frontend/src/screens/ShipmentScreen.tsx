@@ -8,7 +8,7 @@ interface PalletDraft { doc: string; lines: LineDraft[] }
 const emptyLine = (): LineDraft => ({ material: '', color: '', cartons: '', spools: '' });
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
-/** Manual shipment (no PDF): type the pallets and their lines. The PDF intake arrives in stage 2. */
+/** Manual shipment (no PDF): type the pallets and their lines. */
 export function ShipmentScreen({ state }: { state: AppState }) {
   const [brandId, setBrandId] = useState(state.brands[0]?.id ?? 0);
   const [date, setDate] = useState(todayIso());
