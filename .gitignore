@@ -1,0 +1,6 @@
+/config.php
+/app/config.php
+/storage/*
+!/storage/.htaccess
+node_modules/
+.DS_Store
