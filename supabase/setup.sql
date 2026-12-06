@@ -51,6 +51,14 @@ create policy "members use pallets" on public.pallets for all to authenticated u
 drop policy if exists "members use meta" on public.meta;
 create policy "members use meta" on public.meta for all to authenticated using (public.is_member()) with check (public.is_member());
 
+-- Table permissions for the app. Supabase projects created after 30 May 2026 don't grant these automatically.
+grant usage on schema public to authenticated;
+grant select on public.members to authenticated;
+grant select, insert, update, delete on public.pallets to authenticated;
+grant select, insert, update on public.meta to authenticated;
+grant execute on function public.is_member() to authenticated;
+revoke all on public.team_secret from anon, authenticated;
+
 -- Stamp who changed a pallet and when.
 create or replace function public.stamp_pallet() returns trigger
 language plpgsql as $$
@@ -100,3 +108,5 @@ drop policy if exists "members read photos" on storage.objects;
 create policy "members read photos" on storage.objects for select to authenticated using (bucket_id = 'photos' and public.is_member());
 drop policy if exists "members add photos" on storage.objects;
 create policy "members add photos" on storage.objects for insert to authenticated with check (bucket_id = 'photos' and public.is_member());
+
+notify pgrst, 'reload schema';

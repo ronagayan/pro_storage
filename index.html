@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>מחסן משטחים Promaker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5FD1">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="מחסן משטחים">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Rubik:wght@600;700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -218,6 +226,40 @@ body.dragging .sl:not(.occ){border-color:var(--accent)}
   .recv{padding:8px;gap:6px}.recv>b{font-size:12px}.recv .chip{font-size:12.5px;padding:4px 8px 4px 4px;min-height:34px}.recv .chip .sq{width:22px;height:22px}
   .legend{display:none}.hint{display:block}
   .tags{grid-template-columns:repeat(5,minmax(0,1fr))}.form{grid-template-columns:minmax(0,1fr)}.sheet{width:100%}}
+/* receiving under the map, occupied cells in the tag colour */
+.aisle{grid-column:2;grid-row:2 / 4;display:flex;align-items:center;justify-content:center;border-inline:1.5px dashed var(--line);border-radius:4px;color:var(--muted);font-size:12px;font-weight:600}
+.aisle span{writing-mode:vertical-rl;letter-spacing:.3em}
+.door{grid-column:2;grid-row:4}
+.recv{grid-column:auto;grid-row:auto;border:1.5px dashed var(--warn);border-radius:18px;padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:12px;min-height:30vh}
+.recv .rh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.recv h2{font-size:18px;color:var(--warn)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.rc{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;border:1px solid var(--line);background:var(--soft);text-align:start;cursor:grab}
+.rc .rt{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;font:800 22px/1 var(--f-d);flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.rc .rx{display:flex;flex-direction:column;min-width:0}.rc .rx b{font-size:15px}.rc .rx span{font-size:12.5px;color:var(--muted)}
+.rc.mv{box-shadow:0 0 0 3px var(--accent)}.rc.dim{opacity:.3}.rc.hit{box-shadow:0 0 0 3px var(--accent)}
+.sl.occ.tagged{background:var(--tc);color:var(--ti);border:1px solid rgba(0,0,0,.18);position:relative;overflow:hidden}
+.sl.occ.tagged.blk{background:repeating-linear-gradient(135deg,transparent 0 7px,rgba(0,0,0,.22) 7px 11px),var(--tc)}
+.sl .tn{font:800 26px/1 var(--f-d)}
+.sl.occ.tagged .ct{color:inherit;opacity:.9}
+.sl .nm{font-size:11.5px}
+.sl .bk{position:absolute;inset-inline:0;bottom:0;font-size:9.5px;font-weight:700;background:rgba(0,0,0,.45);color:#fff;line-height:1.5}
+.sl.occ.tagged.top{box-shadow:inset 0 0 0 3px var(--lift)}
+@media (max-width:600px){
+  .recv{padding:10px;border-radius:14px;gap:8px}.recv h2{font-size:16px}
+  .rgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .rc{padding:6px;gap:8px}.rc .rt{width:38px;height:38px;font-size:19px}.rc .rx b{font-size:13.5px}
+  .sl .tn{font-size:21px}.sl .bk{font-size:8.5px}
+  .aisle{font-size:10px}}
+.aisle{flex-direction:column;justify-content:space-between;padding:10px 0 4px;border-inline:1.5px dashed var(--line);border-radius:0}
+.aisle span{writing-mode:horizontal-tb;letter-spacing:0;margin:auto 0}.aisle b{font-size:12px;color:var(--muted)}
+.bar{position:relative}
+@media (max-width:600px){
+  .hint{font-size:11.5px;margin:0 0 6px;line-height:1.35}
+  #who{position:absolute;top:2px;inset-inline-end:0;margin:0!important}#who .btn{min-height:30px;padding:0 10px;font-size:13px}
+  .sl{height:42px}.sl .tn{font-size:19px}.sl .ct{font-size:10.5px}.sl .bk{display:none}
+  .sg{padding:5px 4px;gap:3px}.sgh b{font-size:12px}.wh{gap:10px 6px}
+  .aisle b{font-size:10.5px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -231,9 +273,10 @@ body.dragging .sl:not(.occ){border-color:var(--accent)}
     </div>
   </header>
   <div id="banner"></div>
-  <section class="mapbox" aria-label="מפת המחסן"><p class="hint">בכל תא: שורה ראשונה אחורי (קיר), שנייה קדמי (מעבר). לחיצה פותחת, לחיצה ארוכה גוררת. תוך כדי גרירה, החזיקו מעל כפתור הקומה כדי לעבור קומה.</p><div class="wh" id="map"></div>
+  <section class="mapbox" aria-label="מפת המחסן"><p class="hint">לחיצה פותחת · לחיצה ארוכה גוררת (גם לקומה השנייה, דרך כפתור הקומה) · פסים = חסום מלפנים</p><div class="wh" id="map"></div>
     <div class="legend"><span><i style="background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)"></i>נגיש</span><span><i style="background:repeating-linear-gradient(135deg,var(--soft) 0 3px,var(--hatch) 3px 6px)"></i>חסום ע״י המשטח שלפניו</span><span><i style="background:var(--lift-bg)"></i>עליון, מלגזה</span><span><i style="border:1.5px dashed var(--wall)"></i>פנוי: לחצו כדי להוסיף משטח</span><span>גררו משטח למקום אחר. החזיקו אותו מעל כפתור הקומה כדי לעבור קומה</span></div>
   </section>
+  <section id="recv" class="recv" data-slot="IN" data-a="slot" aria-label="קליטה"></section>
   <section id="results"></section>
   <details class="arch" id="arch"><summary>ארכיון משטחים שפונו</summary><div id="archList"></div></details>
 </div>
@@ -303,11 +346,26 @@ function access(p){const s=p.slot;if(!s||s==="IN")return{c:"a-in",l:"בקליט�
 const sq=t=>{const i=tagI(t);return`<span class="sq" style="background:${i.hex};color:${i.ink}">${i.sub}</span>`};
 const pTitle=p=>p.tag?tagI(p.tag).name:"בלי תגית";
 const pSub=p=>[p.brand,fmtD(p.arrival),p.docNo?"משטח "+p.docNo:"",p.shipNo?"משלוח "+p.shipNo:""].filter(Boolean).join(" · ");
-function matches(p){const q=ui.q.trim().toLowerCase();if(q.length<2)return false;const hay=[pTitle(p),p.brand,p.docNo,p.shipNo,...(p.lines||[]).map(l=>l.material+" "+l.color)].join(" ").toLowerCase();return hay.includes(q)}
+const HE_WORDS={"שחור":["black"],"לבן":["white"],"אדום":["red"],"כחול":["blue","navy"],"ירוק":["green"],"צהוב":["yellow"],"כתום":["orange"],"אפור":["grey","gray"],"סגול":["purple","violet","lavender","lavendar"],"ורוד":["pink","magenta"],"חום":["brown","walnut"],"זהב":["gold"],"זהוב":["gold"],"כסף":["silver"],"כסוף":["silver"],"שקוף":["transparent","clear","natural"],"טבעי":["natural"],"בז":["beige"],"טורקיז":["turquoise","teal"],"תכלת":["sky","light blue","cyan"],"זית":["olive"],"חאקי":["khaki"],"לבנדר":["lavender","lavendar"],"מגנטה":["magenta"],"קרם":["cream"],"נחושת":["copper"],"ברונזה":["bronze"],"מט":["matte","matt"],"משי":["silk"],"פלוס":["plus"],"זוהר":["glow"]};
+const qToks=()=>ui.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+const tokHit=(t,text)=>{const k=t.replace(/[׳'"]/g,"");return[t,k,...(HE_WORDS[k]||[])].some(a=>a&&text.includes(a))};
+const pFields=p=>[pTitle(p),p.brand,p.docNo,p.docNo?"pallet "+p.docNo:"",p.shipNo].join(" ").toLowerCase();
+function lineHit(p,l,toks){toks=toks||qToks();const t=(l.material+" "+l.color).toLowerCase()+" "+pFields(p);return toks.length>0&&toks.every(x=>tokHit(x,t))}
+function matches(p){if(ui.q.trim().length<2)return false;const toks=qToks(),pf=pFields(p);return(p.lines||[]).some(l=>lineHit(p,l,toks))||toks.every(x=>tokHit(x,pf))}
 
 /* ---------- writes ---------- */
 const queues={};
-function persist(id){if(!sb)return;pending[id]=(pending[id]||0)+1;const run=async()=>{try{const p=byId(id);if(!p)return;const body={...p};delete body.id;const{error}=await sb.from("pallets").upsert({id,data:body});if(error)toast("השמירה נכשלה. בדקו את החיבור ונסו שוב.")}catch(e){toast("השמירה נכשלה. בדקו את החיבור ונסו שוב.")}finally{pending[id]--}};queues[id]=(queues[id]||Promise.resolve()).then(run,run)}
+const UNS_KEY="promaker.unsynced.v1";let lastErr="";
+function readUns(){try{const o=JSON.parse(localStorage.getItem(UNS_KEY)||"{}");return o&&typeof o==="object"?o:{}}catch(e){return{}}}
+function writeUns(o){try{localStorage.setItem(UNS_KEY,JSON.stringify(o))}catch(e){}}
+function errText(e){const m=String((e&&(e.message||e.error_description||e.code))||e||"");if(/permission denied|42501|not allowed|row-level security/i.test(m))return"אין הרשאה לטבלה בבסיס הנתונים. צריך להריץ ב-Supabase את supabase/fix-grants.sql";if(/fetch|network|load failed/i.test(m))return"אין חיבור לאינטרנט";return m.slice(0,120)}
+let failToastAt=0;
+function persist(id){if(!sb)return;pending[id]=(pending[id]||0)+1;const run=async()=>{let ok=false,err=null;const p=byId(id);try{if(!p)return;const body={...p};delete body.id;const{error}=await sb.from("pallets").upsert({id,data:body});if(error)err=error;else ok=true}catch(e){err=e}finally{pending[id]--}
+    const u=readUns();if(ok){if(u[id]){delete u[id];writeUns(u);render()}return}
+    if(p){u[id]=JSON.parse(JSON.stringify(p));writeUns(u)}lastErr=errText(err);
+    if(Date.now()-failToastAt>8000){failToastAt=Date.now();toast("השמירה נכשלה: "+lastErr+". השינוי שמור בטלפון וישלח שוב אוטומטית.")}render()};
+  queues[id]=(queues[id]||Promise.resolve()).then(run,run)}
+function retryUnsynced(){const u=readUns();Object.keys(u).forEach(id=>{if(!byId(id)){const v={...u[id]};delete v.id;P.push(rowToPallet(id,v))}if(!(pending[id]>0))persist(id)})}
 function logTo(p,txt,undo){p.log=[{id:uid(),ts:Date.now(),by:me,txt,undo:undo||null,undone:false},...(p.log||[])].slice(0,120);p.log.forEach((e,i)=>{if(i>=25&&e.undo&&e.undo.k==="snap")e.undo=null});p.updatedAt=Date.now()}
 function edit(p,txt,fn){const before=snap(p),bt=tot(p);if(fn()===false)return;p.cols.forEach(compact);logTo(p,txt,{k:"snap",s:before});if(bt>0&&tot(p)===0)ui.askEmpty=p.id;commit(p.id)}
 function commit(...ids){render();ids.forEach(persist)}
@@ -338,7 +396,7 @@ function cell(id,f){
   if(!p)return`<button class="sl${mv?" target":""}${fl?" flash":""}" data-a="slot" data-slot="${id}" aria-label="${esc(slotName(id))}, פנוי">+</button>`;
   const a=access(p),i=p.tag?tagI(p.tag):null,hit=q&&matches(p);
   const cls="sl occ"+(f==="T"?" top":"")+(a.c==="a-blk"?" blk":"")+(mv===p.id?" mv":"")+(mv&&mv!==p.id?" target":"")+(q?(hit?" hit":" dim"):"")+(fl?" flash":"");
-  return`<button class="${cls}${drag&&drag.active&&drag.id===p.id?" src":""}" data-drag="${p.id}" data-a="slot" data-slot="${id}" data-p="${p.id}" title="${esc(slotName(id)+" · "+pTitle(p)+" · "+a.l)}">${i?`<span class="sq" style="background:${i.hex};color:${i.ink}">${i.sub}</span>`:""}<span class="nm">${esc(pTitle(p))}</span><span class="ct num">${tot(p)} קר׳</span></button>`;
+  return`<button class="${cls}${i?" tagged":""}${drag&&drag.active&&drag.id===p.id?" src":""}" data-drag="${p.id}" data-a="slot" data-slot="${id}" data-p="${p.id}" title="${esc(slotName(id)+" · "+pTitle(p)+" · "+a.l)}" aria-label="${esc(slotName(id)+", "+pTitle(p)+", "+tot(p)+" קרטונים, "+a.l)}"${i?` style="--tc:${i.hex};--ti:${i.ink}"`:""}><span class="tn num">${i?i.sub:"?"}</span><span class="nm">${esc(i?i.name.split(" ")[0]:pTitle(p))}</span><span class="ct num">${tot(p)} קר׳</span>${a.c==="a-blk"?`<span class="bk" aria-hidden="true">חסום</span>`:""}</button>`;
 }
 function segHTML(s,col,row,wall){
   const f=ui.floor,other=f==="B"?"T":"B";
@@ -350,10 +408,15 @@ function segHTML(s,col,row,wall){
 }
 function renderMap(){
   let h=segHTML(3,1,1,"w-top")+segHTML(4,2,1,"w-top")+segHTML(5,3,1,"w-top")+segHTML(2,1,2,"w-r")+segHTML(1,1,3,"w-r")+segHTML(6,3,2,"w-l")+segHTML(7,3,3,"w-l");
-  const inP=active().filter(p=>!p.slot||p.slot==="IN"),q=ui.q.trim().length>=2;
-  h+=`<div class="recv${ui.moving?" target":""}" data-slot="IN" data-a="slot"><b>קליטה · ליד הכניסה</b><div class="chips">${inP.map(p=>`<button class="chip${ui.moving===p.id?" mv":""}" data-drag="${p.id}" data-a="slot" data-slot="IN" data-p="${p.id}" style="${q&&!matches(p)?"opacity:.3":""}${ui.moving===p.id?";box-shadow:0 0 0 3px var(--accent)":""}">${p.tag?sq(p.tag):""}${esc(pTitle(p))} · <span class="num">${tot(p)} קר׳</span></button>`).join("")}${ui.moving?"":`<button class="chip" data-a="slot" data-slot="IN" data-new="1">+ משטח בקליטה</button><label class="chip" data-a="bulkPick" style="background:var(--accent);color:#fff;cursor:pointer">📄 רשימת אריזה<input id="bulkPdf" type="file" accept="application/pdf" hidden></label>`}</div></div><div class="door">כניסה</div>`;
-  $("map").innerHTML=h;
+  h+=`<div class="aisle" aria-hidden="true"><span>מעבר</span><b>▼ כניסה</b></div>`;
+  $("map").innerHTML=h;renderRecv();
 }
+function renderRecv(){
+  const inP=active().filter(p=>!p.slot||p.slot==="IN"),q=ui.q.trim().length>=2,ctn=inP.reduce((a,p)=>a+tot(p),0);
+  let h=`<div class="rh"><div><h2>קליטה</h2><span class="note num">${inP.length?`${inP.length} משטחים · ${ctn} קרטונים · גררו כל משטח לתא שלו`:"אין משטחים שמחכים לשיבוץ"}</span></div>${ui.moving?"":`<div class="acts"><label class="btn pri" data-a="bulkPick">📄 רשימת אריזה<input id="bulkPdf" type="file" accept="application/pdf" hidden></label><button class="btn" data-a="slot" data-slot="IN" data-new="1">+ משטח</button></div>`}</div>`;
+  if(inP.length)h+=`<div class="rgrid">${inP.map(p=>{const i=p.tag?tagI(p.tag):null;return`<button class="rc${ui.moving===p.id?" mv":""}${q?(matches(p)?" hit":" dim"):""}" data-drag="${p.id}" data-a="slot" data-slot="IN" data-p="${p.id}"><span class="rt num" style="${i?`background:${i.hex};color:${i.ink}`:"background:var(--soft)"}">${i?i.sub:"?"}</span><span class="rx"><b>${esc(pTitle(p))}</b><span class="num">${tot(p)} קר׳${p.docNo?" · Pallet "+esc(p.docNo):""}</span></span></button>`}).join("")}</div>`;
+  else if(ui.moving)h+=`<p class="note" style="margin:0">שחררו כאן כדי להחזיר משטח לקליטה.</p>`;
+  const el=$("recv");el.className="recv"+(ui.moving?" target":"");el.innerHTML=h}
 function renderTop(){
   const a=active(),placed=a.filter(p=>p.slot&&p.slot!=="IN").length,inN=a.length-placed;
   $("sum").textContent=mode==="loading"?"טוען…":`${placed} מתוך 44 מקומות תפוסים · ${inN} בקליטה · ${a.reduce((s,p)=>s+tot(p),0)} קרטונים`;
@@ -361,7 +424,8 @@ function renderTop(){
   $("floors").innerHTML=["B","T"].map(f=>`<button role="tab" aria-selected="${ui.floor===f}" class="${ui.floor===f?"on":""}${drag&&drag.hot===f?" hot":""}" data-a="floor" data-f="${f}"><span class="flab"><span class="l">${f==="B"?"קומה תחתונה":"קומה עליונה"}</span><span class="s">${f==="B"?"תחתון":"עליון"}</span></span>${cnt(f)&&ui.floor!==f?`<span class="cnt num">${cnt(f)}</span>`:""}</button>`).join("");
   let b="";
   if(mode==="local")b+=`<div class="banner warn">האפליקציה לא מחוברת לבסיס הנתונים. השינויים לא נשמרים.</div>`;
-  else if(mode==="slow")b+=`<div class="banner warn">אי אפשר להגיע לנתונים כרגע. מה שמוצג עלול להיות לא מעודכן.</div>`;
+  else if(mode==="slow")b+=`<div class="banner warn">אי אפשר להגיע לנתונים כרגע${lastErr?": "+esc(lastErr):""}. מה שמוצג עלול להיות לא מעודכן.</div>`;
+  {const n=Object.keys(readUns()).length;if(n&&mode!=="local")b+=`<div class="banner warn">${n===1?"משטח אחד עוד לא נשמר":n+" משטחים עוד לא נשמרו"} בשרת. הם שמורים בטלפון הזה וישלחו שוב אוטומטית.</div>`}
   if(!canWrite)b+=`<div class="banner warn">יש לך הרשאת צפייה בלבד. כדי לעדכן, בקשו הרשאת עריכה.</div>`;
   if(ui.moving){const p=byId(ui.moving);if(p)b+=`<div class="banner"><span>בחרו לאן להעביר את ${esc(pTitle(p))} (עכשיו: ${esc(slotName(p.slot))}). אפשר להחליף קומה.</span><button class="btn sm" data-a="cancelMove">ביטול</button></div>`}
   $("banner").innerHTML=b;
@@ -369,7 +433,7 @@ function renderTop(){
 function renderResults(){
   const q=ui.q.trim();if(q.length<2){$("results").innerHTML="";return}
   const hits=active().filter(matches);
-  $("results").innerHTML=`<div class="results">${hits.length?hits.map(p=>{const a=access(p),ls=(p.lines||[]).filter(l=>(l.material+" "+l.color).toLowerCase().includes(q.toLowerCase()));return`<button class="res" data-a="open" data-p="${p.id}">${p.tag?sq(p.tag):""}<b>${esc(pTitle(p))}</b><span class="acc ${a.c}">${a.l}</span><span>${esc(slotName(p.slot))}</span><span class="t">${esc(ls.map(l=>l.material+" "+l.color+" · "+lineTotal(p,l.id)+" קר׳ · "+posText(p,l.id)).join(" | ")||pSub(p))}</span></button>`}).join(""):`<div class="empty">לא נמצא משטח עם "${esc(q)}"</div>`}</div>`;
+  $("results").innerHTML=`<div class="results">${hits.length?hits.map(p=>{const a=access(p),ls=(x=>x.length?x:(p.lines||[]))((p.lines||[]).filter(l=>lineHit(p,l)));return`<button class="res" data-a="open" data-p="${p.id}">${p.tag?sq(p.tag):""}<b>${esc(pTitle(p))}</b><span class="acc ${a.c}">${a.l}</span><span>${esc(slotName(p.slot))}</span><span class="t">${esc(ls.map(l=>l.material+" "+l.color+" · "+lineTotal(p,l.id)+" קר׳ · "+posText(p,l.id)).join(" | ")||pSub(p))}</span></button>`}).join(""):`<div class="empty">לא נמצא משטח עם "${esc(q)}"</div>`}</div>`;
 }
 function renderArch(){
   const ar=P.filter(p=>p.status==="archived").sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -742,17 +806,17 @@ function bulkChange(t){const b=ui.bulk;if(!b)return false;
   return false}
 /* ---------- boot: Supabase, team code ---------- */
 function rowToPallet(id,v){try{v=JSON.parse(JSON.stringify(v||{}))}catch(e){v={}}return norm({...v,id,lines:Array.isArray(v.lines)?v.lines.filter(l=>l&&typeof l==="object").map(l=>({...l,id:String(l.id||uid()),material:String(l.material||""),color:String(l.color||""),per:+l.per||1})):[],log:Array.isArray(v.log)?v.log.filter(e=>e&&typeof e==="object"):[]})}
-function applyRow(id,data){if(!id||pending[id]>0)return;const np=rowToPallet(id,data),k=P.findIndex(x=>x.id===id);if(k>=0)P[k]=np;else P.push(np)}
+function applyRow(id,data){if(!id||pending[id]>0||readUns()[id])return;const np=rowToPallet(id,data),k=P.findIndex(x=>x.id===id);if(k>=0)P[k]=np;else P.push(np)}
 async function loadAll(){const[{data:rows,error},{data:m}]=await Promise.all([sb.from("pallets").select("id,data"),sb.from("meta").select("id,data").eq("id","settings")]);if(error)throw error;
-  const keep=new Set();(rows||[]).forEach(r=>{keep.add(r.id);applyRow(r.id,r.data)});P=P.filter(x=>keep.has(x.id)||pending[x.id]>0);
+  const keep=new Set();(rows||[]).forEach(r=>{keep.add(r.id);applyRow(r.id,r.data)});const uns=readUns();P=P.filter(x=>keep.has(x.id)||pending[x.id]>0||uns[x.id]);
   const md=m&&m[0]&&m[0].data;if(md&&Array.isArray(md.brands))meta={brands:md.brands.filter(b=>typeof b==="string").slice(0,50)}}
 let started=false;
 async function start(){if(started)return;started=true;$("login").innerHTML="";document.body.style.overflow="";
   await loadMembers();renderWho();
-  try{await loadAll();mode="live"}catch(e){mode="slow"}render();
+  try{await loadAll();mode="live";lastErr=""}catch(e){mode="slow";lastErr=errText(e)}retryUnsynced();render();
   sb.channel("stock").on("postgres_changes",{event:"*",schema:"public",table:"pallets"},pl=>{if(pl.eventType==="DELETE"){const id=pl.old&&pl.old.id;if(id&&!(pending[id]>0))P=P.filter(x=>x.id!==id)}else if(pl.new)applyRow(pl.new.id,pl.new.data);mode="live";if(ui.sheet)resolveNames(byId(ui.sheet));render()})
     .on("postgres_changes",{event:"*",schema:"public",table:"meta"},pl=>{const md=pl.new&&pl.new.data;if(md&&Array.isArray(md.brands)){meta={brands:md.brands.filter(b=>typeof b==="string").slice(0,50)};render()}}).subscribe();
-  const refresh=async()=>{try{await loadAll();mode="live"}catch(e){mode="slow"}render()};
+  const refresh=async()=>{try{await loadAll();mode="live";lastErr=""}catch(e){mode="slow";lastErr=errText(e)}retryUnsynced();render()};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refresh()});setInterval(refresh,60000)}
 function renderWho(){const w=$("who");if(!w)return;w.innerHTML=me?`<span>${esc(myName||ui.names[me]||"")}</span> <button class="btn sm" id="logout" type="button">יציאה</button>`:""}
 function showLogin(err){document.body.style.overflow="hidden";const d=ui.draft;
@@ -776,5 +840,6 @@ render();
 })();
 }
 </script>
+<script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>
