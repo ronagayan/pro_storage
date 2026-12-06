@@ -19,9 +19,9 @@
    select public.set_team_code('הקוד-שלכם');
    ```
    כדי להחליף את הקוד בעתיד מריצים את אותה שורה עם קוד חדש. מי שכבר נכנס נשאר מחובר.
-5. **Project Settings ← API** (או **Data API**): מעתיקים שני ערכים:
+5. לוחצים על כפתור **Connect** בראש הפרויקט (או **Project Settings ← Data API** ו-**API Keys**), ומעתיקים שני ערכים:
    - **Project URL**, למשל `https://abcd1234.supabase.co`
-   - המפתח הציבורי: **anon public**, או **Publishable key** בפרויקטים חדשים.
+   - המפתח הציבורי: **Publishable key** (מתחיל ב-`sb_publishable_`). מפתחות anon הישנים יוצאים משימוש בסוף 2026.
      את המפתח `service_role` / `secret` לא מעתיקים לשום מקום.
 
 ## 2. GitHub Pages: האתר
