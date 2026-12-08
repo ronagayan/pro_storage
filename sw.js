@@ -1,7 +1,7 @@
 // Promaker Stock service worker: makes the app installable and opens it offline.
 // Always tries the network first, so a new version shows up on the next open; falls back to the cached copy.
 // Supabase and other sites are not touched.
-const CACHE = "promaker-stock-v2";
+const CACHE = "promaker-stock-v3";
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./lib/qrcode.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
