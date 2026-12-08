@@ -59,6 +59,24 @@
 
 האפליקציה נפתחת במסך מלא עם האייקון של המשטח.
 
+## 4. גם באתר Promaker (promaker.co.il/storage)
+
+אותה אפליקציה, עם אותם נתונים, יכולה לשבת גם באתר של Promaker. כל push ל-`main` מעלה אותה לשם אוטומטית ב-FTP, כולל `config.js`.
+
+ב-**Settings ← Secrets and variables ← Actions** מוסיפים (את פרטי ה-FTP מקבלים מחברת האחסון או ממי שמנהל את האתר):
+
+| Name | מה לשים |
+|---|---|
+| `FTP_SERVER` | כתובת שרת ה-FTP, למשל `ftp.promaker.co.il` |
+| `FTP_USERNAME` | שם משתמש FTP |
+| `FTP_PASSWORD` | סיסמת FTP |
+| `FTP_DIR` | התיקייה של האפליקציה בשרת, **עם / בסוף**. בדרך כלל `public_html/storage/` (תלוי בחשבון: בודקים איפה נמצאת תיקיית storage כשנכנסים ב-FTP) |
+| `FTP_PROTOCOL` | לא חובה. ברירת המחדל `ftps`. אם השרת לא תומך: `ftp` |
+
+אחרי שמוסיפים: **Actions ← Deploy to GitHub Pages ← Run workflow**. ההעלאה נוגעת רק בתיקייה שב-`FTP_DIR`, לא בשאר האתר.
+
+עד שזה מוגדר, אפשר לתקן ידנית את ההודעה "לא מחוברת לבסיס הנתונים" באתר Promaker: מורידים את `config.js` מ-https://ronagayan.github.io/pro_storage/config.js ומעלים אותו לתיקיית storage באתר, ליד `index.html`.
+
 ## הערות
 
 - **קוד הצוות** נשמר מוצפן (bcrypt). אחרי ניסיון שגוי יש השהיה של שנייה, כדי להקשות על ניחוש.

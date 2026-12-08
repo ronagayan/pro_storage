@@ -46,3 +46,47 @@ jobs:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # Same site to promaker.co.il/storage over FTP. Runs only when the FTP_SERVER secret exists.
+  promaker-site:
+    runs-on: ubuntu-latest
+    env:
+      HAS_FTP: ${{ secrets.FTP_SERVER != '' }}
+    steps:
+      - name: FTP not set up
+        if: env.HAS_FTP != 'true'
+        run: echo "::notice::Add FTP_SERVER, FTP_USERNAME, FTP_PASSWORD and FTP_DIR secrets to also publish to promaker.co.il/storage"
+
+      - uses: actions/checkout@v4
+        if: env.HAS_FTP == 'true'
+
+      - name: Write config.js from repository secrets
+        if: env.HAS_FTP == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Add SUPABASE_URL and SUPABASE_ANON_KEY under Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          node build-config.js
+
+      - name: Collect site files
+        if: env.HAS_FTP == 'true'
+        run: |
+          mkdir _site
+          cp -r index.html config.js ocr lib icons manifest.webmanifest sw.js _site/
+
+      - name: Upload to promaker.co.il
+        if: env.HAS_FTP == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ secrets.FTP_PROTOCOL || 'ftps' }}
+          port: ${{ secrets.FTP_PORT || 21 }}
+          security: loose
+          local-dir: ./_site/
+          server-dir: ${{ secrets.FTP_DIR }}
