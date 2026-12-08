@@ -260,6 +260,31 @@ body.dragging .sl:not(.occ){border-color:var(--accent)}
   .sl{height:42px}.sl .tn{font-size:19px}.sl .ct{font-size:10.5px}.sl .bk{display:none}
   .sg{padding:5px 4px;gap:3px}.sgh b{font-size:12px}.wh{gap:10px 6px}
   .aisle b{font-size:10.5px}}
+.sq{font-size:12.5px;letter-spacing:-.02em;width:auto;min-width:26px;padding:0 4px}
+.tagL{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin-bottom:8px}
+.tl{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--soft);font:800 15px/1 var(--f-d)}
+.tl.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.tl.full{opacity:.35}
+.tags{grid-template-columns:repeat(9,minmax(0,1fr))}
+.tg{background:var(--soft);color:var(--ink);border:1px solid var(--line);box-shadow:none;font-size:14px}
+.tg.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);outline:none}
+.sl.occ.tagged .tn{font-size:22px;letter-spacing:-.02em}
+.rc .rt{font-size:18px;width:auto;min-width:44px;padding:0 6px}
+#printArea{display:none}
+@media print{
+  @page{size:100mm 150mm;margin:0}
+  html,body{background:#fff!important;margin:0!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important}
+  .stk{width:100mm;height:150mm;box-sizing:border-box;padding:5mm 5mm 4mm;display:flex;flex-direction:column;gap:2.5mm;color:#000;background:#fff;break-after:page;page-break-after:always;overflow:hidden;font-family:var(--f-b)}
+  .stk:last-child{break-after:auto;page-break-after:auto}}
+.stk .stag{display:block;width:82mm;height:46mm;flex:none;margin:0 auto;border:0;background:none;box-shadow:none;border-radius:0}
+.stk .mid{flex:none;display:flex;align-items:center;gap:4mm;border-top:.6mm solid #000;border-bottom:.6mm solid #000;padding:2.5mm 0}
+.stk .mid svg{width:26mm;height:26mm;flex:none}
+.stk .meta{font-size:3.6mm;line-height:1.35}.stk .meta b{font-size:5mm;display:block}
+.stk ul{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow:hidden}
+.stk li{display:flex;justify-content:space-between;gap:2mm;border-bottom:.2mm solid #999;padding:.7mm 0;line-height:1.25}
+.stk li span:first-child{direction:ltr;text-align:right}.stk li .q{font-weight:800;white-space:nowrap}
+.stk .ft{flex:none;font-size:2.8mm;color:#333;display:flex;justify-content:space-between}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -286,8 +311,10 @@ body.dragging .sl:not(.occ){border-color:var(--accent)}
 
 <script>
 {
-const COLORS=[["אדום","#C8352E","#fff"],["כתום","#E8742A","#fff"],["צהוב","#EBC12C","#16181A"],["ירוק","#2E8B57","#fff"],["טורקיז","#139C9C","#fff"],["כחול","#1F5FD1","#fff"],["סגול","#7A4BC2","#fff"],["ורוד","#D9558F","#fff"],["לבן","#F4F4F1","#16181A"],["שחור","#1B1B1B","#fff"]];
-const tagI=t=>{const c=COLORS[Math.floor((t-1)/3)]||COLORS[0];return{name:c[0]+" "+(((t-1)%3)+1),sub:((t-1)%3)+1,hex:c[1],ink:c[2]}};
+const LETTERS="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const TAGS=[...LETTERS].flatMap(L=>[1,2,3,4,5,6,7,8,9].map(n=>L+n));
+const normTag=t=>{if(t==null||t==="")return null;if(typeof t==="number"||/^\d+$/.test(String(t))){const n=+t;return n>=1&&n<=30?"ABCDEFGHIJ"[Math.floor((n-1)/3)]+(((n-1)%3)+1):null}const x=String(t).trim().toUpperCase();return/^[A-Z][1-9]$/.test(x)?x:null};
+const tagI=t=>{const c=normTag(t)||"?";return{name:c,sub:c,hex:"var(--accent)",ink:"var(--accent-ink)"}};
 const POS={FR:"קדמי ימין",FL:"קדמי שמאל",BR:"אחורי ימין",BL:"אחורי שמאל",R:"ימין",M:"אמצע",L:"שמאל"};
 const CORNER={3:1,5:1};
 const topKeys=s=>CORNER[s]?["R","M","L"]:["R","L"];
@@ -337,11 +364,14 @@ function norm(p){
   const un={};const u=p.unplaced&&typeof p.unplaced==="object"?p.unplaced:{};Object.keys(u).forEach(k=>{const n=parseInt(u[k],10)||0;if(ids.has(k)&&n>0)un[k]=n});
   const legacy=!Array.isArray(p.cols)||src.length===0;
   (p.lines||[]).forEach(l=>{if(l.ctn!=null){if(legacy&&!p.cols.some(c=>c.s.length)&&+l.ctn>0)un[l.id]=(un[l.id]||0)+(+l.ctn);delete l.ctn}});
-  p.unplaced=un;return p;
+  p.unplaced=un;p.tag=normTag(p.tag);if(p.lastTag!=null)p.lastTag=normTag(p.lastTag);
+  (p.log||[]).forEach(e=>{const u=e&&e.undo;if(!u||typeof u!=="object")return;if("tag" in u)u.tag=normTag(u.tag);if(u.prev&&typeof u.prev==="object"&&"tag" in u.prev)u.prev.tag=normTag(u.prev.tag)});
+  return p;
 }
 const snap=p=>JSON.parse(JSON.stringify({lines:p.lines,cols:p.cols,unplaced:p.unplaced,grid:p.grid}));
 const posText=(p,id)=>{if(isList(p))return"";const a=[];p.cols.forEach((c,i)=>{const n=c.s.filter(x=>x.l===id).reduce((b,x)=>b+x.n,0);if(n)a.push(cname(p,i)+(n?" ("+n+")":""))});if(p.unplaced[id])a.push("לא משובץ ("+p.unplaced[id]+")");return a.join(" · ")};
-const usedTags=()=>new Set(active().map(p=>p.tag).filter(Boolean));
+const usedTags=()=>new Set(active().map(p=>normTag(p.tag)).filter(Boolean));
+const nextFreeTag=(taken)=>{taken=taken||usedTags();return TAGS.find(t=>!taken.has(t))||null};
 function access(p){const s=p.slot;if(!s||s==="IN")return{c:"a-in",l:"בקליטה"};const q=s.split("-");if(q[1]==="T")return{c:"a-lift",l:"מלגזה"};if(q[2][0]==="F")return{c:"a-ok",l:"נגיש"};if(occ(q[0]+"-B-F"+q[2][1]))return{c:"a-blk",l:"חסום"};return{c:"a-ok",l:"נגיש"}}
 const sq=t=>{const i=tagI(t);return`<span class="sq" style="background:${i.hex};color:${i.ink}">${i.sub}</span>`};
 const pTitle=p=>p.tag?tagI(p.tag).name:"בלי תגית";
@@ -396,7 +426,7 @@ function cell(id,f){
   if(!p)return`<button class="sl${mv?" target":""}${fl?" flash":""}" data-a="slot" data-slot="${id}" aria-label="${esc(slotName(id))}, פנוי">+</button>`;
   const a=access(p),i=p.tag?tagI(p.tag):null,hit=q&&matches(p);
   const cls="sl occ"+(f==="T"?" top":"")+(a.c==="a-blk"?" blk":"")+(mv===p.id?" mv":"")+(mv&&mv!==p.id?" target":"")+(q?(hit?" hit":" dim"):"")+(fl?" flash":"");
-  return`<button class="${cls}${i?" tagged":""}${drag&&drag.active&&drag.id===p.id?" src":""}" data-drag="${p.id}" data-a="slot" data-slot="${id}" data-p="${p.id}" title="${esc(slotName(id)+" · "+pTitle(p)+" · "+a.l)}" aria-label="${esc(slotName(id)+", "+pTitle(p)+", "+tot(p)+" קרטונים, "+a.l)}"${i?` style="--tc:${i.hex};--ti:${i.ink}"`:""}><span class="tn num">${i?i.sub:"?"}</span><span class="nm">${esc(i?i.name.split(" ")[0]:pTitle(p))}</span><span class="ct num">${tot(p)} קר׳</span>${a.c==="a-blk"?`<span class="bk" aria-hidden="true">חסום</span>`:""}</button>`;
+  return`<button class="${cls}${i?" tagged":""}${drag&&drag.active&&drag.id===p.id?" src":""}" data-drag="${p.id}" data-a="slot" data-slot="${id}" data-p="${p.id}" title="${esc(slotName(id)+" · "+pTitle(p)+" · "+a.l)}" aria-label="${esc(slotName(id)+", "+pTitle(p)+", "+tot(p)+" קרטונים, "+a.l)}"${i?` style="--tc:${i.hex};--ti:${i.ink}"`:""}><span class="tn num">${i?i.sub:"?"}</span><span class="nm">${esc(p.docNo?"Pallet "+p.docNo:(p.brand||""))}</span><span class="ct num">${tot(p)} קר׳</span>${a.c==="a-blk"?`<span class="bk" aria-hidden="true">חסום</span>`:""}</button>`;
 }
 function segHTML(s,col,row,wall){
   const f=ui.floor,other=f==="B"?"T":"B";
@@ -414,7 +444,7 @@ function renderMap(){
 function renderRecv(){
   const inP=active().filter(p=>!p.slot||p.slot==="IN"),q=ui.q.trim().length>=2,ctn=inP.reduce((a,p)=>a+tot(p),0);
   let h=`<div class="rh"><div><h2>קליטה</h2><span class="note num">${inP.length?`${inP.length} משטחים · ${ctn} קרטונים · גררו כל משטח לתא שלו`:"אין משטחים שמחכים לשיבוץ"}</span></div>${ui.moving?"":`<div class="acts"><label class="btn pri" data-a="bulkPick">📄 רשימת אריזה<input id="bulkPdf" type="file" accept="application/pdf" hidden></label><button class="btn" data-a="slot" data-slot="IN" data-new="1">+ משטח</button></div>`}</div>`;
-  if(inP.length)h+=`<div class="rgrid">${inP.map(p=>{const i=p.tag?tagI(p.tag):null;return`<button class="rc${ui.moving===p.id?" mv":""}${q?(matches(p)?" hit":" dim"):""}" data-drag="${p.id}" data-a="slot" data-slot="IN" data-p="${p.id}"><span class="rt num" style="${i?`background:${i.hex};color:${i.ink}`:"background:var(--soft)"}">${i?i.sub:"?"}</span><span class="rx"><b>${esc(pTitle(p))}</b><span class="num">${tot(p)} קר׳${p.docNo?" · Pallet "+esc(p.docNo):""}</span></span></button>`}).join("")}</div>`;
+  if(inP.length)h+=`<div class="rgrid">${inP.map(p=>{const i=p.tag?tagI(p.tag):null;return`<button class="rc${ui.moving===p.id?" mv":""}${q?(matches(p)?" hit":" dim"):""}" data-drag="${p.id}" data-a="slot" data-slot="IN" data-p="${p.id}"><span class="rt num" style="${i?`background:${i.hex};color:${i.ink}`:"background:var(--soft)"}">${i?i.sub:"?"}</span><span class="rx"><b class="num">${tot(p)} קרטונים</b><span>${esc([p.docNo?"Pallet "+p.docNo:"",p.brand].filter(Boolean).join(" · ")||pSub(p)||"")}</span></span></button>`}).join("")}</div>`;
   else if(ui.moving)h+=`<p class="note" style="margin:0">שחררו כאן כדי להחזיר משטח לקליטה.</p>`;
   const el=$("recv");el.className="recv"+(ui.moving?" target":"");el.innerHTML=h}
 function renderTop(){
@@ -444,7 +474,7 @@ function sheetHTML(p){
   const i=p.tag?tagI(p.tag):null,a=access(p),arch=p.status!=="active",ro=!canWrite||arch;
   let h=`<div class="shade" data-a="closeSheet"><aside class="sheet${ui.anim==="sheet"?" anim":""}" role="dialog" aria-modal="true" aria-label="${esc(pTitle(p))}" data-stop="1"><div class="sh-top">${i?`<span class="big" style="background:${i.hex};color:${i.ink}">${i.sub}</span>`:`<span class="big" style="background:var(--soft)">?</span>`}<div><h2>${esc(arch?"משטח שפונה":pTitle(p))}</h2><p>${esc(pSub(p)||"בלי פרטים")}</p></div><button class="x" data-a="closeSheet" aria-label="סגירה">×</button></div><div class="sh-body">`;
   if(ui.askEmpty===p.id&&!arch)h+=`<div class="banner warn"><span>אין יותר קרטונים על המשטח. לפנות אותו? המקום והתגית יתפנו.</span><span class="acts"><button class="btn sm pri" data-a="archive" data-p="${p.id}">פנה משטח</button><button class="btn sm" data-a="noEmpty">לא עכשיו</button></span></div>`;
-  if(!arch)h+=`<div class="box loc"><div><div class="note">מקום במחסן</div><b>${esc(slotName(p.slot))}</b> <span class="acc ${a.c}">${a.l}</span></div><div class="acts"><button class="btn pri" data-a="startMove" data-p="${p.id}"${ro?" disabled":""}>העבר מקום</button><button class="btn" data-a="editPallet" data-p="${p.id}"${ro?" disabled":""}>ערוך פרטים</button></div></div>`;
+  if(!arch)h+=`<div class="box loc"><div><div class="note">מקום במחסן</div><b>${esc(slotName(p.slot))}</b> <span class="acc ${a.c}">${a.l}</span></div><div class="acts"><button class="btn pri" data-a="startMove" data-p="${p.id}"${ro?" disabled":""}>העבר מקום</button><button class="btn" data-a="editPallet" data-p="${p.id}"${ro?" disabled":""}>ערוך פרטים</button><button class="btn" data-a="printSticker" data-p="${p.id}"${p.tag&&!arch?"":" disabled"}>🖨 מדבקה</button></div></div>`;
   h+=`<div class="box tot"><div><b class="num">${tot(p)}</b><span>קרטונים</span></div><div><b class="num">${spools(p)}</b><span>גלילים</span></div><div><b class="num">${(p.lines||[]).length}</b><span>מוצרים</span></div></div>`;
   h+=gridHTML(p,ro);
   h+=`<div class="box"><h3 style="font-size:17px;margin-bottom:4px">מוצרים על המשטח</h3>`;
@@ -575,12 +605,12 @@ function intakeHTML(p){
 }
 function colorsFor(mat){const s=new Set();P.forEach(p=>(p.lines||[]).forEach(l=>{if(l.material===mat&&l.color)s.add(l.color)}));return[...s].sort()}
 function palletForm(p,slot){
-  const d=ui.draft,used=usedTags(),cur=p?p.tag:null,sel=+(d.fTag??cur??0);
+  const d=ui.draft,used=usedTags(),cur=p?normTag(p.tag):null;if(d.fTag===undefined)d.fTag=cur||nextFreeTag(used);const sel=normTag(d.fTag),L=d.fL||(sel?sel[0]:"A");
   const ty=d.fType||"pro8",T=TYPES[ty];
   const brands=[...new Set([...meta.brands,...(p&&p.brand?[p.brand]:[]),...(!p&&T.brand?[T.brand]:[])])],br=d.fBrand??(p?p.brand:(T.brand||meta.brands[0]||""));
-  return`<div class="shade" data-a="closeModal" style="align-items:center;justify-content:center"><form class="modal${ui.anim==="modal"?" anim":""}" id="pForm" data-stop="1" role="dialog" aria-modal="true" aria-label="${p?"עריכת פרטי משטח":"משטח חדש"}"><h3>${p?"עריכת פרטי משטח":"משטח חדש · "+esc(slotName(slot))}</h3><div class="fld">תגית<div class="tags">${Array.from({length:30},(_,k)=>k+1).map(t=>{const i=tagI(t),dis=used.has(t)&&t!==cur;return`<button type="button" class="tg${sel===t?" on":""}" style="background:${i.hex};color:${i.ink}" data-a="pickTag" data-t="${t}" aria-label="${i.name}${dis?" תפוסה":""}" aria-pressed="${sel===t}"${dis?" disabled":""}>${i.sub}</button>`}).join("")}</div><span class="note">${sel?"נבחרה: "+tagI(sel).name:"בחרו תגית פנויה"}</span></div>${p?"":`<label class="fld">סוג משטח<select id="fType">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}"${k===ty?" selected":""}>${esc(v.l)}</option>`).join("")}</select></label>`}<div class="form"><label class="fld">מותג<select id="fBrand">${brands.map(b=>`<option${b===br?" selected":""}>${esc(b)}</option>`).join("")}<option value="__new"${br==="__new"?" selected":""}>מותג חדש…</option></select></label>${br==="__new"?`<label class="fld">שם המותג<input id="fNewBrand" value="${esc(d.fNewBrand||"")}" required></label>`:`<label class="fld">תאריך הגעה<input id="fDate" type="date" value="${esc(d.fDate??(p?p.arrival:today()))}"></label>`}${br==="__new"?`<label class="fld">תאריך הגעה<input id="fDate" type="date" value="${esc(d.fDate??(p?p.arrival:today()))}"></label>`:""}<label class="fld">מספר משטח במסמך<input id="fDoc" inputmode="numeric" value="${esc(d.fDoc??(p?p.docNo:""))}" placeholder="למשל 05"></label><label class="fld">מספר משלוח<input id="fShip" value="${esc(d.fShip??(p?p.shipNo||"":""))}" placeholder="לא חובה" autocomplete="off"></label>${p?"":`${ty==="custom"?`<label class="fld">גריד קרטונים<select id="fGrid">${PRESETS.map(k=>`<option value="${k}"${(d.fGrid||"3x3")===k?" selected":""}>${presetLabel(k)}</option>`).join("")}</select></label>`:""}${T.list?"":`<label class="fld">עד כמה קרטונים בעמודה<input id="fH" type="number" inputmode="numeric" min="1" max="20" value="${esc(d.fH??"9")}"></label>`}`}</div><div class="mrow"><button class="btn pri" type="submit"${sel?"":" disabled"}>${p?"שמור":"צור משטח"}</button><button class="btn" type="button" data-a="closeModal">ביטול</button></div></form></div>`;
+  return`<div class="shade" data-a="closeModal" style="align-items:center;justify-content:center"><form class="modal${ui.anim==="modal"?" anim":""}" id="pForm" data-stop="1" role="dialog" aria-modal="true" aria-label="${p?"עריכת פרטי משטח":"משטח חדש"}"><h3>${p?"עריכת פרטי משטח":"משטח חדש · "+esc(slotName(slot))}</h3><div class="fld">תגית<div class="tagL" role="group" aria-label="אות">${[...LETTERS].map(x=>{const full=[1,2,3,4,5,6,7,8,9].every(n=>used.has(x+n)&&x+n!==cur);return`<button type="button" class="tl${x===L?" on":""}${full?" full":""}" data-a="pickLetter" data-t="${x}" aria-pressed="${x===L}"${full?` title="כל התגיות של ${x} תפוסות"`:""}>${x}</button>`}).join("")}</div><div class="tags" role="group" aria-label="מספר">${[1,2,3,4,5,6,7,8,9].map(n=>{const t=L+n,dis=used.has(t)&&t!==cur;return`<button type="button" class="tg${sel===t?" on":""}" data-a="pickTag" data-t="${t}" aria-label="${t}${dis?" תפוסה":""}" aria-pressed="${sel===t}"${dis?" disabled":""}>${t}</button>`}).join("")}</div><span class="note">${sel?"נבחרה: "+tagI(sel).name:"בחרו תגית פנויה"}</span></div>${p?"":`<label class="fld">סוג משטח<select id="fType">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}"${k===ty?" selected":""}>${esc(v.l)}</option>`).join("")}</select></label>`}<div class="form"><label class="fld">מותג<select id="fBrand">${brands.map(b=>`<option${b===br?" selected":""}>${esc(b)}</option>`).join("")}<option value="__new"${br==="__new"?" selected":""}>מותג חדש…</option></select></label>${br==="__new"?`<label class="fld">שם המותג<input id="fNewBrand" value="${esc(d.fNewBrand||"")}" required></label>`:`<label class="fld">תאריך הגעה<input id="fDate" type="date" value="${esc(d.fDate??(p?p.arrival:today()))}"></label>`}${br==="__new"?`<label class="fld">תאריך הגעה<input id="fDate" type="date" value="${esc(d.fDate??(p?p.arrival:today()))}"></label>`:""}<label class="fld">מספר משטח במסמך<input id="fDoc" inputmode="numeric" value="${esc(d.fDoc??(p?p.docNo:""))}" placeholder="למשל 05"></label><label class="fld">מספר משלוח<input id="fShip" value="${esc(d.fShip??(p?p.shipNo||"":""))}" placeholder="לא חובה" autocomplete="off"></label>${p?"":`${ty==="custom"?`<label class="fld">גריד קרטונים<select id="fGrid">${PRESETS.map(k=>`<option value="${k}"${(d.fGrid||"3x3")===k?" selected":""}>${presetLabel(k)}</option>`).join("")}</select></label>`:""}${T.list?"":`<label class="fld">עד כמה קרטונים בעמודה<input id="fH" type="number" inputmode="numeric" min="1" max="20" value="${esc(d.fH??"9")}"></label>`}`}</div><div class="mrow"><button class="btn pri" type="submit"${sel?"":" disabled"}>${p?"שמור":"צור משטח"}</button><button class="btn" type="button" data-a="closeModal">ביטול</button></div></form></div>`;
 }
-function confirmHTML(m){return`<div class="shade" data-a="closeModal" style="align-items:center;justify-content:center"><div class="modal" data-stop="1" role="alertdialog" aria-modal="true"><h3>${esc(m.title)}</h3><p style="margin:0">${esc(m.text)}</p><div class="mrow"><button class="btn pri" data-a="confirmYes">${esc(m.yes)}</button><button class="btn" data-a="closeModal">ביטול</button></div></div></div>`}
+function confirmHTML(m){return`<div class="shade" data-a="closeModal" style="align-items:center;justify-content:center"><div class="modal" data-stop="1" role="alertdialog" aria-modal="true"><h3>${esc(m.title)}</h3><p style="margin:0">${esc(m.text)}</p><div class="mrow"><button class="btn pri" data-a="confirmYes">${esc(m.yes)}</button><button class="btn" data-a="closeModal">${esc(m.no||"ביטול")}</button></div></div></div>`}
 function renderLayer(){
   const act=document.activeElement,fid=act&&act.id,sel=fid&&act.selectionStart!=null?[act.selectionStart,act.selectionEnd]:null,scr=document.querySelector(".sheet")?.scrollTop;
   let h="";
@@ -612,6 +642,7 @@ function slotClick(d){
   ui.draft={};ui.modal={kind:"pallet",slot:d.slot};ui.anim="modal";renderLayer();
 }
 const A={
+  printSticker(d){printStickers([d.p])},
   bulkClose(){if(ui.bulk&&ui.bulk.saving)return;ui.bulk=null;renderLayer()},
   bulkSave(){bulkSave()},
   floor:d=>{ui.floor=d.f;render()},
@@ -623,7 +654,8 @@ const A={
   startMove:d=>{ui.moving=d.p;ui.sheet=null;const p=byId(d.p);if(p&&p.slot&&p.slot!=="IN")ui.floor=p.slot.split("-")[1];render();toast("בחרו מקום חדש במפה")},
   cancelMove:()=>{ui.moving=null;render()},
   editPallet:d=>{ui.draft={};ui.modal={kind:"pallet",p:d.p};renderLayer()},
-  pickTag:d=>{ui.draft.fTag=+d.t;renderLayer()},
+  pickTag:d=>{ui.draft.fTag=normTag(d.t);renderLayer()},
+  pickLetter:d=>{const used=usedTags(),m=ui.modal,cur=m&&m.p&&byId(m.p)?normTag(byId(m.p).tag):null;ui.draft.fL=d.t;const s=normTag(ui.draft.fTag);if(!s||s[0]!==d.t)ui.draft.fTag=[1,2,3,4,5,6,7,8,9].map(n=>d.t+n).find(t=>!used.has(t)||t===cur)||null;renderLayer()},
   lst:d=>{const p=byId(d.p),l=p&&lineById(p,d.l);if(!l)return;const n=+p.unplaced[l.id]||0,dd=+d.d,nv=Math.max(0,n+dd);if(nv===n)return;edit(p,`${l.material} ${l.color}: ${n} → ${nv} ארגזים`,()=>{if(nv)p.unplaced[l.id]=nv;else delete p.unplaced[l.id]})},
   intakeManual:d=>{const p=byId(ui.sheet);if(!p)return;ui.intake={p:p.id,status:"done",rows:[{m:"PLA PLUS",c:"",n:1,per:defPer(p)}],note:"הקלידו שורה לכל מוצר."};renderLayer();setTimeout(()=>$("ir-0-c")&&$("ir-0-c").focus(),30)},
   intakeClose:()=>{if(ui.intake&&ui.intake.img)URL.revokeObjectURL(ui.intake.img);ui.intake=null;renderLayer()},
@@ -678,7 +710,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
     edit(p,"",()=>{let id;if(same)id=same.id;else{id=uid();p.lines.push({id,material:mat,color:col,per})}where=ctn?placeCartons(p,id,ctn,cell):""});
     p.log[0].txt=`נוסף ${mat} ${col} · ${ctn} קרטונים · ${per} בקרטון${where?" → "+where:""}`;
     ui.draft={nMat:mat,nPer:String(per)};render();setTimeout(()=>$("nCol")&&$("nCol").focus(),20);return}
-  if(f.id==="pForm"){const m=ui.modal,d=ui.draft,p=m.p?byId(m.p):null;const tag=+(d.fTag??(p?p.tag:0));if(!tag)return;
+  if(f.id==="pForm"){const m=ui.modal,d=ui.draft,p=m.p?byId(m.p):null;const tag=normTag(d.fTag??(p?p.tag:null));if(!tag)return toast("בחרו תגית");
     let brand=$("fBrand").value;if(brand==="__new"){brand=($("fNewBrand")?.value||"").trim();if(!brand)return $("fNewBrand").focus();if(!meta.brands.includes(brand)){meta.brands=[...meta.brands,brand];saveMeta()}}
     const arrival=$("fDate")?.value||"",docNo=($("fDoc")?.value||"").trim(),shipNo=($("fShip")?.value||"").trim().slice(0,40);
     if(usedTags().has(tag)&&(!p||p.tag!==tag))return toast("התגית תפוסה");
@@ -744,7 +776,7 @@ function splitByLabel(pages){
     if(last&&last.doc.replace(/^0+/,"")===h.doc.replace(/^0+/,""))last.text+="\n"+t;else segs.push({doc:h.doc,text:t})});
   return segs.map(x=>({doc:x.doc,label:"Pallet "+padDoc(x.doc),text:x.text}))}
 const bulkTaken=(b,skip)=>new Set([...usedTags(),...b.items.filter((x,i)=>i!==skip&&x.on&&x.tag).map(x=>x.tag)]);
-function bulkNextTag(b,skip){const t=bulkTaken(b,skip);for(let k=1;k<=30;k++)if(!t.has(k))return k;return 0}
+function bulkNextTag(b,skip){return nextFreeTag(bulkTaken(b,skip))||0}
 async function bulkRead(file){
   ui.bulk={status:"reading",note:"קורא את ה-PDF…",file,fileName:file.name||"packing list.pdf",date:today(),ship:"",brand:"",typeAll:"",items:[]};ui.sheet=null;ui.anim="sheet";renderLayer();
   try{const segs=splitPallets(await pdfTexts(file)),b=ui.bulk;if(!b||b.file!==file)return;
@@ -777,7 +809,7 @@ async function bulkSave(){const b=ui.bulk;if(!b||b.status!=="done"||b.saving)ret
     logTo(np,`נקלט מרשימת אריזה${x.label?" · "+x.label:""}${ship?" · משלוח "+ship:""} · ${sum} ${isList(np)?"ארגזים":"קרטונים"}${!isList(np)&&left?` · ${left} לא משובצים`:""}`,null);
     P.push(np);ids.push(np.id)});
   ui.bulk=null;ui.flash={slot:"IN",at:Date.now()};commit(...ids);
-  toast(`נקלטו ${ids.length} משטחים לקליטה. גררו כל אחד למקום שלו.${unpl?` ${unpl} קרטונים לא נכנסו לגריד.`:""}`)}
+  ui.modal={kind:"confirm",title:`נקלטו ${ids.length} משטחים לקליטה`,text:`להדפיס עכשיו מדבקה לכל משטח (100×150 מ״מ)? אחר כך גוררים כל משטח לתא שלו.${unpl?` ${unpl} קרטונים לא נכנסו לגריד.`:""}`,yes:`🖨 הדפס ${ids.length} מדבקות`,no:"לא עכשיו",run:()=>printStickers(ids)};renderLayer()}
 function bulkHTML(){const b=ui.bulk,its=b.items,on=its.filter(x=>x.on);
   const ready=on.length&&on.every(x=>x.tag&&TYPES[x.type]),missing=on.filter(x=>!x.tag||!TYPES[x.type]).length,ctn=on.reduce((a,x)=>a+x.rows.reduce((c,r)=>c+(+r.n||0),0),0);
   const typeOpts=(v,ph)=>`<option value=""${v?"":" selected"}>${ph}</option>`+Object.entries(TYPES).map(([k,t])=>`<option value="${k}"${k===v?" selected":""}>${esc(t.l)}</option>`).join("");
@@ -791,7 +823,7 @@ function bulkHTML(){const b=ui.bulk,its=b.items,on=its.filter(x=>x.on);
       if(dp)h+=`<p class="note" style="margin:6px 0 0;color:var(--warn)">כבר נקלט: ${esc(pTitle(dp))} · ${esc(slotName(dp.slot))}. סמנו רק אם זה משטח אחר עם אותו מספר.</p>`;
       if(off)h+=`<p class="note" style="margin:6px 0 0;color:var(--bad)">בשורת הסיכום כתוב ${x.total.ctn} קרטונים, ונקראו ${sum}. כדאי לבדוק מול הדף.</p>`;
       h+=`<ul style="margin:8px 0;padding:0 18px 0 0;font-size:14px;line-height:1.6">${x.rows.map(r=>`<li><span dir="ltr">${esc(r.m)} <b>${esc(r.c)}</b></span> · ${+r.n} קר׳ · ${+r.per} בקרטון</li>`).join("")}</ul>`;
-      if(x.on)h+=`<div class="form"><label class="fld">תגית<span style="display:flex;gap:8px;align-items:center">${ti?`<span class="sq" style="background:${ti.hex};color:${ti.ink};flex:none">${ti.sub}</span>`:""}<select id="bTag${i}" data-bi="${i}" data-bf="tag" style="flex:1"><option value="0"${x.tag?"":" selected"}>בחרו תגית</option>${Array.from({length:30},(_,k)=>k+1).filter(t=>t===x.tag||!taken.has(t)).map(t=>`<option value="${t}"${t===x.tag?" selected":""}>${esc(tagI(t).name)}</option>`).join("")}</select></span></label><label class="fld">סוג משטח<select id="bType${i}" data-bi="${i}" data-bf="type"${x.type?"":` style="box-shadow:0 0 0 2px var(--warn)"`}>${typeOpts(x.type,"בחרו סוג")}</select></label></div>`;
+      if(x.on)h+=`<div class="form"><label class="fld">תגית<span style="display:flex;gap:8px;align-items:center">${ti?`<span class="sq" style="background:${ti.hex};color:${ti.ink};flex:none">${ti.sub}</span>`:""}<select id="bTag${i}" data-bi="${i}" data-bf="tag" style="flex:1"><option value=""${x.tag?"":" selected"}>בחרו תגית</option>${TAGS.filter(t=>t===x.tag||!taken.has(t)).map(t=>`<option value="${t}"${t===x.tag?" selected":""}>${esc(tagI(t).name)}</option>`).join("")}</select></span></label><label class="fld">סוג משטח<select id="bType${i}" data-bi="${i}" data-bf="type"${x.type?"":` style="box-shadow:0 0 0 2px var(--warn)"`}>${typeOpts(x.type,"בחרו סוג")}</select></label></div>`;
       h+=`</div>`});
     h+=`<p class="note" style="margin:0">הקרטונים מסודרים אוטומטית בגריד, עמודה אחרי עמודה לפי סדר השורות. אחרי הקליטה אפשר לתקן בתוך כל משטח.</p>`;
     h+=`<div class="acts" style="position:sticky;bottom:0;background:var(--bg);padding:10px 0"><button class="btn pri" data-a="bulkSave"${ready&&!b.saving?"":" disabled"}>${b.saving?"שומר…":`קלוט ${on.length} משטחים · ${ctn} קרטונים`}</button><button class="btn" data-a="bulkClose">ביטול</button>${missing?`<span class="note" style="align-self:center">חסרים תגית או סוג ב-${missing} משטחים</span>`:""}</div>`}
@@ -801,9 +833,31 @@ function bulkChange(t){const b=ui.bulk;if(!b)return false;
   if(t.dataset.b){const k=t.dataset.b;if(k==="ship"||k==="date"){b[k]=t.value;return true}if(k==="typeAll"){b.typeAll=t.value;if(TYPES[t.value])b.items.forEach(x=>{if(x.on)x.type=t.value})}else b[k]=t.value;renderLayer();return true}
   if(t.dataset.bi!=null){const x=b.items[+t.dataset.bi];if(!x)return true;const f=t.dataset.bf;
     if(f==="on"){x.on=t.checked;if(x.on){if(!x.tag||bulkTaken(b,+t.dataset.bi).has(x.tag))x.tag=bulkNextTag(b,+t.dataset.bi);if(!x.type&&TYPES[b.typeAll])x.type=b.typeAll}}
-    else if(f==="tag")x.tag=+t.value||0;else if(f==="type")x.type=t.value;
+    else if(f==="tag")x.tag=normTag(t.value)||0;else if(f==="type")x.type=t.value;
     renderLayer();return true}
   return false}
+
+/* ---------- stickers: 100×150 mm label, big tag, QR to the tag, contents ---------- */
+function qrSVG(text){const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount(),m=2;let d="";
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
+  return`<svg viewBox="0 0 ${n+2*m} ${n+2*m}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" aria-hidden="true"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
+const tagURL=t=>location.origin+location.pathname+"#tag="+t;
+function stickerHTML(p){const t=normTag(p.tag)||"?",ls=(p.lines||[]).map(l=>({l,n:lineTotal(p,l.id)})).filter(x=>x.n>0);
+  const cols=ls.length>9?2:1,rows=Math.max(1,Math.ceil(ls.length/cols)),fs=Math.max(2.2,Math.min(4.6,(50/rows-1.8)/1.3));
+  return`<section class="stk" dir="rtl"><svg class="stag" viewBox="0 0 100 56" aria-label="${esc(t)}"><text x="50" y="51" text-anchor="middle" font-size="66" font-weight="800" font-family="Rubik, Heebo, Arial, sans-serif" fill="#000" direction="ltr">${esc(t)}</text></svg><div class="mid">${qrSVG(tagURL(t))}<div class="meta"><b class="num">${tot(p)} קרטונים · ${spools(p)} גלילים</b>סרקו כדי לפתוח את המשטח באפליקציה</div></div><ul style="font-size:${fs.toFixed(2)}mm;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));column-gap:4mm;align-content:start">${ls.map(x=>`<li><span>${esc(x.l.material+" "+x.l.color)}</span><span class="q num">${x.n} קר׳</span></li>`).join("")||"<li><span>המשטח ריק</span></li>"}</ul><div class="ft"><span>Promaker · מחסן משטחים</span><span class="num">הודפס ${esc(fmtD(today()))}</span></div></section>`}
+async function printStickers(ids){const ps=ids.map(byId).filter(p=>p&&normTag(p.tag));if(!ps.length)return toast("אין משטח עם תגית להדפסה");
+  try{if(typeof qrcode!=="function")await loadScript("lib/qrcode.js")}catch(e){return toast("לא הצלחנו לטעון את מחולל ה-QR. בדקו את החיבור ונסו שוב.")}
+  let a=$("printArea");if(!a){a=document.createElement("div");a.id="printArea";document.body.appendChild(a)}
+  a.innerHTML=ps.map(stickerHTML).join("");
+  try{await document.fonts.ready}catch(e){}
+  a.style.cssText="display:block;position:fixed;left:-9999px;top:0";a.querySelectorAll("svg.stag text").forEach(x=>{try{if(x.getComputedTextLength()>94){x.setAttribute("textLength","94");x.setAttribute("lengthAdjust","spacingAndGlyphs")}}catch(e){}});a.style.cssText="";
+  const done=()=>{a.innerHTML="";removeEventListener("afterprint",done)};addEventListener("afterprint",done);
+  setTimeout(()=>window.print(),60)}
+function handleHash(){const m=location.hash.match(/tag=([A-Za-z][1-9])/);if(!m)return;const t=normTag(m[1]);
+  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  const p=active().find(x=>normTag(x.tag)===t);if(!p)return toast(`אין כרגע משטח פעיל עם תגית ${t}`);
+  ui.moving=null;if(p.slot&&p.slot!=="IN")ui.floor=p.slot.split("-")[1];render();openSheet(p.id)}
+addEventListener("hashchange",()=>{if(started)handleHash()});
 /* ---------- boot: Supabase, team code ---------- */
 function rowToPallet(id,v){try{v=JSON.parse(JSON.stringify(v||{}))}catch(e){v={}}return norm({...v,id,lines:Array.isArray(v.lines)?v.lines.filter(l=>l&&typeof l==="object").map(l=>({...l,id:String(l.id||uid()),material:String(l.material||""),color:String(l.color||""),per:+l.per||1})):[],log:Array.isArray(v.log)?v.log.filter(e=>e&&typeof e==="object"):[]})}
 function applyRow(id,data){if(!id||pending[id]>0||readUns()[id])return;const np=rowToPallet(id,data),k=P.findIndex(x=>x.id===id);if(k>=0)P[k]=np;else P.push(np)}
@@ -813,7 +867,7 @@ async function loadAll(){const[{data:rows,error},{data:m}]=await Promise.all([sb
 let started=false;
 async function start(){if(started)return;started=true;$("login").innerHTML="";document.body.style.overflow="";
   await loadMembers();renderWho();
-  try{await loadAll();mode="live";lastErr=""}catch(e){mode="slow";lastErr=errText(e)}retryUnsynced();render();
+  try{await loadAll();mode="live";lastErr=""}catch(e){mode="slow";lastErr=errText(e)}retryUnsynced();render();handleHash();
   sb.channel("stock").on("postgres_changes",{event:"*",schema:"public",table:"pallets"},pl=>{if(pl.eventType==="DELETE"){const id=pl.old&&pl.old.id;if(id&&!(pending[id]>0))P=P.filter(x=>x.id!==id)}else if(pl.new)applyRow(pl.new.id,pl.new.data);mode="live";if(ui.sheet)resolveNames(byId(ui.sheet));render()})
     .on("postgres_changes",{event:"*",schema:"public",table:"meta"},pl=>{const md=pl.new&&pl.new.data;if(md&&Array.isArray(md.brands)){meta={brands:md.brands.filter(b=>typeof b==="string").slice(0,50)};render()}}).subscribe();
   const refresh=async()=>{try{await loadAll();mode="live";lastErr=""}catch(e){mode="slow";lastErr=errText(e)}retryUnsynced();render()};
